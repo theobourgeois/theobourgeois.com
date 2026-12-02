@@ -4,4 +4,88 @@
 <p dir="auto"><a target="_blank" rel="noopener noreferrer" href="docs/images/migration-detail.png"><img src="docs/images/migration-detail.png" alt="A migration's page on staging with its note and a per-environment checklist" style="max-width: 100%;"></a></p>
 <p dir="auto"><a target="_blank" rel="noopener noreferrer" href="docs/images/timeline.png"><img src="docs/images/timeline.png" alt="The timeline of migration runs across all three environments" style="max-width: 100%;"></a></p>
 <p dir="auto"><a target="_blank" rel="noopener noreferrer" href="docs/images/table.png"><img src="docs/images/table.png" alt="Browsing the products table on prod" style="max-width: 100%;"></a></p>
+<div class="markdown-heading" dir="auto"><h2 class="heading-element" dir="auto">From the terminal and your agent</h2><a id="user-content-from-the-terminal-and-your-agent" class="anchor" aria-label="Permalink: From the terminal and your agent" href="#from-the-terminal-and-your-agent"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto">The same migration state is available without opening the browser:</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="npx @theobourgeois/ytdb status            # where each environment stands on this branch's migrations
+npx @theobourgeois/ytdb show custom-domains --sql
+npx @theobourgeois/ytdb release           # what has to run before dev ships to main, in order
+npx @theobourgeois/ytdb timeline --env prod
+npx @theobourgeois/ytdb rehearse custom-domains --env dev
+npx @theobourgeois/ytdb apply custom-domains --env dev --to 0003"><pre>npx @theobourgeois/ytdb status            <span class="pl-c"><span class="pl-c">#</span> where each environment stands on this branch's migrations</span>
+npx @theobourgeois/ytdb show custom-domains --sql
+npx @theobourgeois/ytdb release           <span class="pl-c"><span class="pl-c">#</span> what has to run before dev ships to main, in order</span>
+npx @theobourgeois/ytdb timeline --env prod
+npx @theobourgeois/ytdb rehearse custom-domains --env dev
+npx @theobourgeois/ytdb apply custom-domains --env dev --to 0003</pre></div>
+<p dir="auto"><code>apply</code> and <code>revert</code> print the exact steps first and ask before running. On a protected environment you have to type its name; <code>--yes</code> skips the question everywhere else, and <code>--confirm prod</code> stands in for typing it in scripts.</p>
+<p dir="auto">Run from inside a worktree, <code>status</code> lists only the migrations that branch adds or changes. On a branch that touches none, it lists the ones some environment hasn't run yet. Add <code>--json</code> to get machine-readable output.</p>
+<div class="markdown-heading" dir="auto"><h3 class="heading-element" dir="auto">Releases</h3><a id="user-content-releases" class="anchor" aria-label="Permalink: Releases" href="#releases"><svg data-component="Octicon" class="octicon octicon-link" viewBox="0 0 16 16" version="1.1" width="16" height="16" aria-hidden="true"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"></path></svg></a></div>
+<p dir="auto"><code>release</code> answers what has to run before dev → main, and in what order. It reads every commit on <code>origin/dev</code> that <code>origin/main</code> doesn't have, and lists each migration they add or change. The list is oldest first, with the pull request that brought it, where every environment stands, and the steps from the migration's README. Open pull requests labelled <code>next-release</code> are included as planned. Open pull requests with migrations that aren't planned are listed at the end. <code>--base</code> and <code>--head</code> compare other branches.</p>
+<p dir="auto">Write a migration's rollout in its README, under headings that say when each step happens. <code>release</code> lifts these sections out:</p>
+<div class="highlight highlight-text-md notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="## Before deploying the code
+1. Run apply/0001 and apply/0002 on each environment.
+
+## After deploying the code
+1. Run apply/0003, the cutover, once the new code is live.
+
+## Revert
+revert/0003, then redeploy the old code, then revert/0002 and revert/0001."><pre><span class="pl-mh">## <span class="pl-en">Before deploying the code</span></span>
+<span class="pl-s">1</span><span class="pl-v">.</span> Run apply/0001 and apply/0002 on each environment.
+
+<span class="pl-mh">## <span class="pl-en">After deploying the code</span></span>
+<span class="pl-s">1</span><span class="pl-v">.</span> Run apply/0003, the cutover, once the new code is live.
+
+<span class="pl-mh">## <span class="pl-en">Revert</span></span>
+revert/0003, then redeploy the old code, then revert/0002 and revert/0001.</pre></div>
+<p dir="auto">Headings with "before" or "after" in them go under Before deploying and After deploying. Ones like "Rollout", "Apply order" or "Deploy" are shown as the rollout. Anything under "Revert", "Rollback" or "Undo" is noted but not printed. A README with none of these headings is printed whole.</p>
+<p dir="auto"><code>npx @theobourgeois/ytdb mcp</code> serves the same state to an agent over stdio, along with <code>rehearse</code>, <code>apply</code> and <code>revert</code>:</p>
+<div class="highlight highlight-source-shell notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="claude mcp add ytdb -- npx -y @theobourgeois/ytdb mcp"><pre>claude mcp add ytdb -- npx -y @theobourgeois/ytdb mcp</pre></div>
+<p dir="auto">Protected environments get their own tools, <code>apply_protected</code> and <code>revert_protected</code>, so a permission you give for one never covers the other. A setup that lets the agent read freely and run on dev, while asking every time for prod, looks like this in <code>.claude/settings.json</code>:</p>
+<div class="highlight highlight-source-json notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="{
+  &quot;permissions&quot;: {
+    &quot;allow&quot;: [&quot;mcp__ytdb__status&quot;, &quot;mcp__ytdb__release&quot;, &quot;mcp__ytdb__migration&quot;, &quot;mcp__ytdb__timeline&quot;, &quot;mcp__ytdb__rehearse&quot;, &quot;mcp__ytdb__apply&quot;],
+    &quot;ask&quot;: [&quot;mcp__ytdb__apply_protected&quot;, &quot;mcp__ytdb__revert_protected&quot;]
+  }
+}"><pre>{
+  <span class="pl-ent">"permissions"</span>: {
+    <span class="pl-ent">"allow"</span>: [<span class="pl-s"><span class="pl-pds">"</span>mcp__ytdb__status<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>mcp__ytdb__release<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>mcp__ytdb__migration<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>mcp__ytdb__timeline<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>mcp__ytdb__rehearse<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>mcp__ytdb__apply<span class="pl-pds">"</span></span>],
+    <span class="pl-ent">"ask"</span>: [<span class="pl-s"><span class="pl-pds">"</span>mcp__ytdb__apply_protected<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>mcp__ytdb__revert_protected<span class="pl-pds">"</span></span>]
+  }
+}</pre></div>
+<p dir="auto">The protected tools also need <code>confirm</code> set to the environment's name. When the client supports MCP elicitation, the server goes on to show you the exact steps and asks you to type the name yourself, so the agent alone can never approve a prod run.</p>
+<p dir="auto">The commands read projects from <code>~/.ytdb/config.json</code> (or <code>YTDB_CONFIG</code>). The easiest way to fill it is <strong>Terminal</strong> on the Connections page. It saves one project per migrations folder, with each connection that uses that folder as an environment. It also lets you choose which environments are protected. Saving again updates those projects and leaves the rest of the file alone, including projects and <code>urlEnv</code> environments you wrote by hand. The button shows a dot when the file no longer matches the browser.</p>
+<p dir="auto">To write it by hand instead, keep the file private with <code>chmod 600</code>:</p>
+<div class="highlight highlight-source-json notranslate position-relative overflow-auto" dir="auto" data-snippet-clipboard-copy-content="{
+  &quot;projects&quot;: [
+    {
+      &quot;name&quot;: &quot;main-website&quot;,
+      &quot;migrations&quot;: &quot;~/code/main-website/src/lib/supabase/migrations&quot;,
+      &quot;base&quot;: &quot;dev&quot;,
+      &quot;environments&quot;: [
+        { &quot;name&quot;: &quot;dev&quot;, &quot;urlEnv&quot;: &quot;DEV_DB_URL&quot; },
+        { &quot;name&quot;: &quot;prod&quot;, &quot;url&quot;: &quot;postgresql://…&quot; }
+      ]
+    }
+  ]
+}"><pre>{
+  <span class="pl-ent">"projects"</span>: [
+    {
+      <span class="pl-ent">"name"</span>: <span class="pl-s"><span class="pl-pds">"</span>main-website<span class="pl-pds">"</span></span>,
+      <span class="pl-ent">"migrations"</span>: <span class="pl-s"><span class="pl-pds">"</span>~/code/main-website/src/lib/supabase/migrations<span class="pl-pds">"</span></span>,
+      <span class="pl-ent">"base"</span>: <span class="pl-s"><span class="pl-pds">"</span>dev<span class="pl-pds">"</span></span>,
+      <span class="pl-ent">"environments"</span>: [
+        { <span class="pl-ent">"name"</span>: <span class="pl-s"><span class="pl-pds">"</span>dev<span class="pl-pds">"</span></span>, <span class="pl-ent">"urlEnv"</span>: <span class="pl-s"><span class="pl-pds">"</span>DEV_DB_URL<span class="pl-pds">"</span></span> },
+        { <span class="pl-ent">"name"</span>: <span class="pl-s"><span class="pl-pds">"</span>prod<span class="pl-pds">"</span></span>, <span class="pl-ent">"url"</span>: <span class="pl-s"><span class="pl-pds">"</span>postgresql://…<span class="pl-pds">"</span></span> }
+      ]
+    }
+  ]
+}</pre></div>
+<ul dir="auto">
+<li><code>url</code> holds a connection string directly; <code>urlEnv</code> names an environment variable to read it from.</li>
+<li>Both the CLI and the agent use the same ledger as the browser, so a run from any of the three shows up in the others.</li>
+<li><code>release</code> sets the branches <code>ytdb release</code> compares, like <code>{ "base": "origin/main", "head": "origin/dev", "label": "next-release" }</code>. Each part falls back to that default. Saving from the browser fills it from the Release tab's settings when they differ from the defaults.</li>
+<li><code>base</code> is the branch that <code>status</code> compares against. It defaults to whatever the migrations folder's own checkout has checked out.</li>
+<li>Environments named <code>main</code>, or with <code>prod</code>, <code>production</code> or <code>live</code> as a word in their name, are protected: running against them needs <code>confirm</code> set to the environment's name. Set <code>"protected": true</code> or <code>false</code> to override that.</li>
+<li><code>apply</code> and <code>revert</code> take <code>to</code> (inclusive) or an exact list of <code>versions</code>. <code>recordOnly</code> marks steps as run, or not run, without executing any SQL.</li>
+</ul>
 </article></div>
